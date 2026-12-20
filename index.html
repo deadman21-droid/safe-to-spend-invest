@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safe-to-Spend &amp; Invest — Browser Cash Flow &amp; Investment Simulator</title>
+  <meta name="description" content="Safe-to-Spend & Invest is a 100% browser-based cash flow and investment simulator that tells you how much you can safely spend per day, test What-If scenarios, import CSV bank statements, and plan savings before investing—with zero bank connections, no cloud accounts, local storage backup, and a one-time €4.99 Pro unlock." />
+  <meta name="keywords" content="safe to spend calculator, personal finance simulator, cash flow calculator, how much can I invest, budget calculator no bank link, CSV bank statement budget" />
+  <meta property="og:title" content="Safe-to-Spend &amp; Invest" />
+  <meta property="og:description" content="100% browser-based cash flow and investment simulator with CSV import, What-If scenarios, local backup, and a one-time €4.99 Pro unlock." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a30;
+      --surface-2: #192341;
+      --border: #263259;
+      --text: #eef2ff;
+      --muted: #9aa7cc;
+      --primary: #4f46e5;
+      --primary-hover: #6366f1;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #1b2548 0%, var(--bg) 45%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 24px 16px 64px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand h1 {
+      font-size: 1.6rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .badge-pro {
+      background: rgba(99, 102, 241, 0.2);
+      color: #c7d2fe;
+      border-color: rgba(99, 102, 241, 0.45);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(18, 26, 48, 0.94);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card .subtitle {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field input:focus, .field select:focus {
+      border-color: var(--primary-hover);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .kpi.highlight {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.28), rgba(16, 185, 129, 0.14));
+      border-color: rgba(99, 102, 241, 0.55);
+      grid-column: span 2;
+    }
+
+    .kpi .label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi .value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi.highlight .value {
+      font-size: 2.1rem;
+    }
+
+    .kpi .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .status-box {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.86rem;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .status-good {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.1);
+      color: #a7f3d0;
+    }
+
+    .status-warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.1);
+      color: #fde68a;
+    }
+
+    .status-bad {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.1);
+      color: #fecaca;
+    }
+
+    .progress-wrap {
+      margin-top: 10px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 10px;
+      background: #0d1428;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--green));
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s, transform 0.05s;
+    }
+
+    .btn:hover { background: #223057; }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary-hover);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .scenario-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .scenario-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+    }
+
+    .scenario-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .scenario-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .amount-pos { color: #6ee7b7; font-weight: 600; }
+    .amount-neg { color: #fca5a5; font-weight: 600; }
+
+    .inline-add {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .inline-add { grid-template-columns: 1fr; }
+    }
+
+    .csv-box {
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.02);
+      margin-top: 8px;
+    }
+
+    .pro-banner {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.2), rgba(147, 51, 234, 0.16));
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-top: 12px;
+    }
+
+    .pro-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 28px;
+    }
+
+    footer a {
+      color: #a5b4fc;
+      text-decoration: none;
+    }
+
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Safe-to-Spend &amp; Invest</h1>
+        <p>Know how much you can safely spend today and invest this cycle — 100% locally in your browser.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge">Zero Server Uploads</span>
+        <span id="proBadge" class="badge badge-pro" style="display:none;">PRO UNLOCKED</span>
+        <button class="btn btn-sm" id="loadDemoBtn" type="button">Load Sample Data</button>
+        <button class="btn btn-sm" id="exportCsvBtn" type="button">Export Summary CSV</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT COLUMN: INPUTS & SCENARIOS -->
+      <div>
+        <section class="card">
+          <h2>
+            <span>1. Current Cycle Inputs</span>
+            <select id="currency" style="width:auto;padding:5px 8px;font-size:0.82rem;">
+              <option value="EUR">EUR (€)</option>
+              <option value="USD">USD ($)</option>
+              <option value="GBP">GBP (£)</option>
+            </select>
+          </h2>
+          <p class="subtitle">All numbers stay in your device's local storage automatically.</p>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="currentBalance">Current liquid balance</label>
+              <input type="number" id="currentBalance" step="0.01" min="0" value="2400" />
+            </div>
+            <div class="field">
+              <label for="pendingIncome">Pending income (this cycle)</label>
+              <input type="number" id="pendingIncome" step="0.01" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label for="pendingFixed">Pending fixed bills</label>
+              <input type="number" id="pendingFixed" step="0.01" min="0" value="950" />
+            </div>
+            <div class="field">
+              <label for="daysLeft">Days left until next payday</label>
+              <input type="number" id="daysLeft" step="1" min="1" max="365" value="14" />
+            </div>
+            <div class="field">
+              <label for="bufferReserve">Short-term safety buffer</label>
+              <input type="number" id="bufferReserve" step="0.01" min="0" value="200" />
+            </div>
+            <div class="field">
+              <label for="variableCap">Variable spending cap (optional)</label>
+              <input type="number" id="variableCap" step="0.01" min="0" value="600" />
+            </div>
+            <div class="field">
+              <label for="variableSpent">Variable spent so far</label>
+              <input type="number" id="variableSpent" step="0.01" min="0" value="180" />
+            </div>
+            <div class="field">
+              <label for="investPercent">Investment split of surplus (%)</label>
+              <input type="number" id="investPercent" step="1" min="0" max="100" value="60" />
+            </div>
+            <div class="field">
+              <label for="emergencyCurrent">Current emergency fund</label>
+              <input type="number" id="emergencyCurrent" step="0.01" min="0" value="3200" />
+            </div>
+            <div class="field">
+              <label for="emergencyTarget">Emergency fund target</label>
+              <input type="number" id="emergencyTarget" step="0.01" min="0" value="3000" />
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>
+            <span>2. "What-If" Simulator</span>
+            <span style="font-size:0.78rem;color:var(--muted);" id="scenarioCountLabel">Free: up to 2 scenarios</span>
+          </h2>
+          <p class="subtitle">Toggle planned purchases, extra income, or investments before committing.</p>
+
+          <div class="inline-add">
+            <input type="text" id="scenarioName" placeholder="e.g. New monitor or extra ETF buy" />
+            <input type="number" id="scenarioAmount" step="0.01" placeholder="-250 or +300" />
+            <button class="btn btn-primary" id="addScenarioBtn" type="button">Add</button>
+          </div>
+
+          <div class="scenario-list" id="scenarioList"></div>
+        </section>
+
+        <section class="card">
+          <h2>3. Import Bank Statement CSV</h2>
+          <p class="subtitle">
+            Compatible with CSV exports from <strong>Bank Statement to CSV Express</strong> (<code>Date,Description,Debit,Credit,Net_Amount</code>).
+          </p>
+          <div class="csv-box">
+            <input type="file" id="csvInput" accept=".csv,text/csv" style="width:100%;font-size:0.86rem;" />
+            <div id="csvResult" style="margin-top:10px;font-size:0.84rem;color:var(--muted);">
+              No CSV loaded yet. Importing calculates total inflows and outflows so you can update "Variable spent so far" in one click.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: RESULTS & PRO -->
+      <div>
+        <section class="card">
+          <h2>Live Financial Snapshot</h2>
+          <p class="subtitle">Updated instantly as you edit values or toggle What-If scenarios.</p>
+
+          <div class="kpi-grid">
+            <div class="kpi highlight">
+              <div class="label">Safe-to-Spend per Day</div>
+              <div class="value" id="kpiDaily">€0.00</div>
+              <div class="hint" id="kpiDailyHint">Based on 14 days remaining in your cycle</div>
+            </div>
+
+            <div class="kpi">
+              <div class="label">Net Liquid Available</div>
+              <div class="value" id="kpiNetLiquid">€0.00</div>
+              <div class="hint">After fixed bills &amp; buffer</div>
+            </div>
+
+            <div class="kpi">
+              <div class="label">Remaining Variable Budget</div>
+              <div class="value" id="kpiVarRem">€0.00</div>
+              <div class="hint" id="kpiVarHint">Cap minus spent so far</div>
+            </div>
+
+            <div class="kpi">
+              <div class="label">Cycle Surplus</div>
+              <div class="value" id="kpiSurplus">€0.00</div>
+              <div class="hint">Available to save or invest</div>
+            </div>
+
+            <div class="kpi">
+              <div class="label">Recommended to Invest</div>
+              <div class="value" id="kpiInvest">€0.00</div>
+              <div class="hint" id="kpiInvestHint">Based on your split %</div>
+            </div>
+          </div>
+
+          <div class="progress-wrap">
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:6px;">
+              <span>Emergency Fund Progress</span>
+              <span id="efProgressText">0%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="efProgressBar"></div>
+            </div>
+          </div>
+
+          <div id="adviceBox" class="status-box status-good"></div>
+        </section>
+
+        <section class="card">
+          <h2>Backup &amp; Restore (No Cloud Needed)</h2>
+          <p class="subtitle">Move your plan between phone and desktop by saving or loading a local JSON file.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button class="btn btn-sm" id="exportJsonBtn" type="button">Download Backup (.json)</button>
+            <label class="btn btn-sm" style="cursor:pointer;">
+              Restore Backup (.json)
+              <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" />
+            </label>
+            <button class="btn btn-sm" id="resetBtn" type="button" style="color:#fca5a5;">Reset Data</button>
+          </div>
+        </section>
+
+        <section class="pro-banner" id="proSection">
+          <h2 style="font-size:1.05rem;">Unlock Pro (€4.99 One-Time)</h2>
+          <p style="font-size:0.85rem;color:var(--muted);margin-top:4px;">
+            Unlimited What-If scenarios, full CSV summary export, and priority support for future updates. No subscriptions.
+          </p>
+          <div class="pro-row">
+            <!-- REPLACE WITH YOUR REAL STRIPE PAYMENT LINK -->
+            <a href="https://buy.stripe.com/9B65kveCn2bc3Nrd0wc7u05" target="_blank" rel="noopener" class="btn btn-primary">
+              Get Pro — €4.99
+            </a>
+            <input type="text" id="proCodeInput" placeholder="Enter unlock code" style="width:160px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:0.85rem;" />
+            <button class="btn btn-sm" id="unlockProBtn" type="button">Unlock</button>
+          </div>
+          <div id="proMsg" style="font-size:0.8rem;color:var(--muted);margin-top:8px;"></div>
+        </section>
+      </div>
+    </div>
+
+    <footer>
+      <p>
+        100% client-side — your financial data never leaves your browser.
+        Need to clean a PDF bank statement first?
+        <a href="https://bank-statement-to-csv-express.vercel.app/" target="_blank" rel="noopener">Open Bank Statement to CSV Express</a>.
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "safe_to_spend_invest_v1";
+    const PRO_CODE = "SAFEPRO2026";
+    const FREE_SCENARIO_LIMIT = 2;
+
+    const currencySymbols = { EUR: "€", USD: "$", GBP: "£" };
+
+    const defaultState = {
+      currency: "EUR",
+      currentBalance: 2400,
+      pendingIncome: 0,
+      pendingFixed: 950,
+      daysLeft: 14,
+      bufferReserve: 200,
+      variableCap: 600,
+      variableSpent: 180,
+      investPercent: 60,
+      emergencyCurrent: 3200,
+      emergencyTarget: 3000,
+      isPro: false,
+      scenarios: [
+        { id: 1, name: "Weekend trip", amount: -180, active: false },
+        { id: 2, name: "Freelance side payout", amount: 250, active: false }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function fmt(val) {
+      const sym = currencySymbols[state.currency] || "€";
+      const sign = val < 0 ? "-" : "";
+      return `${sign}${sym}${Math.abs(val).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function getNumber(id) {
+      const v = parseFloat(document.getElementById(id).value);
+      return Number.isFinite(v) ? v : 0;
+    }
+
+    function syncInputsFromState() {
+      document.getElementById("currency").value = state.currency;
+      [
+        "currentBalance", "pendingIncome", "pendingFixed", "daysLeft",
+        "bufferReserve", "variableCap", "variableSpent", "investPercent",
+        "emergencyCurrent", "emergencyTarget"
+      ].forEach(id => {
+        document.getElementById(id).value = state[id];
+      });
+    }
+
+    function computeMetrics() {
+      const delta = state.scenarios
+        .filter(s => s.active)
+        .reduce((acc, s) => acc + Number(s.amount || 0), 0);
+
+      const days = Math.max(1, Math.round(state.daysLeft));
+      const netLiquid = (state.currentBalance + state.pendingIncome) - state.pendingFixed - state.bufferReserve + delta;
+      const hasVarCap = state.variableCap > 0;
+      const variableRemaining = hasVarCap ? Math.max(0, state.variableCap - state.variableSpent) : netLiquid;
+      const spendPool = hasVarCap ? Math.min(netLiquid, variableRemaining) : netLiquid;
+      const dailySafe = spendPool / days;
+      const surplus = hasVarCap ? (netLiquid - variableRemaining) : Math.max(0, netLiquid);
+
+      const efRatio = state.emergencyTarget > 0
+        ? Math.min(100, Math.max(0, (state.emergencyCurrent / state.emergencyTarget) * 100))
+        : 100;
+      const efMet = state.emergencyCurrent >= state.emergencyTarget;
+
+      const recommendedInvest = (surplus > 0 && efMet)
+        ? surplus * (Math.min(100, Math.max(0, state.investPercent)) / 100)
+        : 0;
+      const recommendedCashBuffer = surplus > 0 ? Math.max(0, surplus - recommendedInvest) : 0;
+
+      return {
+        delta, days, netLiquid, variableRemaining, hasVarCap,
+        dailySafe, surplus, efRatio, efMet,
+        recommendedInvest, recommendedCashBuffer
+      };
+    }
+
+    function renderScenarios() {
+      const list = document.getElementById("scenarioList");
+      const countLabel = document.getElementById("scenarioCountLabel");
+      countLabel.textContent = state.isPro
+        ? `Pro: ${state.scenarios.length} scenarios (Unlimited)`
+        : `Free: ${state.scenarios.length}/${FREE_SCENARIO_LIMIT} scenarios`;
+
+      if (!state.scenarios.length) {
+        list.innerHTML = `<div style="font-size:0.84rem;color:var(--muted);">No scenarios yet. Add one above to simulate its impact.</div>`;
+        return;
+      }
+
+      list.innerHTML = state.scenarios.map(s => `
+        <div class="scenario-item">
+          <div class="scenario-left">
+            <input type="checkbox" ${s.active ? "checked" : ""} onchange="toggleScenario(${s.id})" />
+            <span class="scenario-name">${escapeHtml(s.name)}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="${s.amount >= 0 ? "amount-pos" : "amount-neg"}">${s.amount >= 0 ? "+" : ""}${fmt(s.amount)}</span>
+            <button class="btn btn-sm" type="button" onclick="removeScenario(${s.id})" title="Delete">×</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function render() {
+      const m = computeMetrics();
+      document.getElementById("kpiDaily").textContent = fmt(m.dailySafe);
+      document.getElementById("kpiDailyHint").textContent = `Based on ${m.days} day${m.days === 1 ? "" : "s"} remaining` + (m.delta !== 0 ? ` (includes What-If ${m.delta >= 0 ? "+" : ""}${fmt(m.delta)})` : "");
+      document.getElementById("kpiNetLiquid").textContent = fmt(m.netLiquid);
+      document.getElementById("kpiVarRem").textContent = m.hasVarCap ? fmt(m.variableRemaining) : "No cap";
+      document.getElementById("kpiVarHint").textContent = m.hasVarCap ? `Cap ${fmt(state.variableCap)} − spent ${fmt(state.variableSpent)}` : "Using full net liquid balance";
+      document.getElementById("kpiSurplus").textContent = fmt(m.surplus);
+      document.getElementById("kpiInvest").textContent = fmt(m.recommendedInvest);
+      document.getElementById("kpiInvestHint").textContent = m.efMet
+        ? `${state.investPercent}% of positive surplus`
+        : "Paused until emergency fund hits target";
+
+      document.getElementById("efProgressText").textContent = `${m.efRatio.toFixed(0)}% (${fmt(state.emergencyCurrent)} / ${fmt(state.emergencyTarget)})`;
+      document.getElementById("efProgressBar").style.width = `${m.efRatio}%`;
+
+      const adviceBox = document.getElementById("adviceBox");
+      if (m.netLiquid < 0) {
+        adviceBox.className = "status-box status-bad";
+        adviceBox.textContent = `Shortfall detected: your pending bills, buffer, and active scenarios exceed your liquid funds by ${fmt(Math.abs(m.netLiquid))}. Delay non-essential spending or disable a What-If expense.`;
+      } else if (!m.efMet) {
+        adviceBox.className = "status-box status-warn";
+        const needed = state.emergencyTarget - state.emergencyCurrent;
+        adviceBox.textContent = `Emergency fund is ${fmt(needed)} below target. Prioritize moving your ${fmt(Math.max(0, m.surplus))} surplus into cash reserves before investing.`;
+      } else if (m.recommendedInvest > 0) {
+        adviceBox.className = "status-box status-good";
+        adviceBox.textContent = `Healthy cycle: after keeping ${fmt(m.dailySafe)}/day safe to spend, you can invest ${fmt(m.recommendedInvest)} and leave ${fmt(m.recommendedCashBuffer)} as extra cash cushion.`;
+      } else {
+        adviceBox.className = "status-box status-warn";
+        adviceBox.textContent = `Tight margin: your fixed bills and variable cap use all net liquid funds this cycle. Keep spending within ${fmt(m.dailySafe)}/day.`;
+      }
+
+      document.getElementById("proBadge").style.display = state.isPro ? "inline-flex" : "none";
+      document.getElementById("proSection").style.display = state.isPro ? "none" : "block";
+
+      renderScenarios();
+    }
+
+    window.toggleScenario = function(id) {
+      const item = state.scenarios.find(s => s.id === id);
+      if (item) {
+        item.active = !item.active;
+        saveState();
+        render();
+      }
+    };
+
+    window.removeScenario = function(id) {
+      state.scenarios = state.scenarios.filter(s => s.id !== id);
+      saveState();
+      render();
+    };
+
+    [
+      "currentBalance", "pendingIncome", "pendingFixed", "daysLeft",
+      "bufferReserve", "variableCap", "variableSpent", "investPercent",
+      "emergencyCurrent", "emergencyTarget"
+    ].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        state[id] = getNumber(id);
+        saveState();
+        render();
+      });
+    });
+
+    document.getElementById("currency").addEventListener("change", (e) => {
+      state.currency = e.target.value;
+      saveState();
+      render();
+    });
+
+    document.getElementById("addScenarioBtn").addEventListener("click", () => {
+      if (!state.isPro && state.scenarios.length >= FREE_SCENARIO_LIMIT) {
+        alert("Free plan allows up to 2 What-If scenarios. Unlock Pro (€4.99 one-time) for unlimited scenarios.");
+        return;
+      }
+      const name = document.getElementById("scenarioName").value.trim();
+      const amount = parseFloat(document.getElementById("scenarioAmount").value);
+      if (!name || !Number.isFinite(amount) || amount === 0) {
+        alert("Please enter a scenario name and a non-zero amount (use negative for expenses, positive for income).");
+        return;
+      }
+      state.scenarios.push({ id: Date.now(), name, amount, active: true });
+      document.getElementById("scenarioName").value = "";
+      document.getElementById("scenarioAmount").value = "";
+      saveState();
+      render();
+    });
+
+    document.getElementById("loadDemoBtn").addEventListener("click", () => {
+      const keepPro = state.isPro;
+      state = structuredClone(defaultState);
+      state.isPro = keepPro;
+      syncInputsFromState();
+      saveState();
+      render();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("Reset all saved numbers and scenarios?")) return;
+      const keepPro = state.isPro;
+      localStorage.removeItem(STORAGE_KEY);
+      state = { ...structuredClone(defaultState), currentBalance: 0, pendingFixed: 0, bufferReserve: 0, variableCap: 0, variableSpent: 0, emergencyCurrent: 0, emergencyTarget: 3000, scenarios: [], isPro: keepPro };
+      syncInputsFromState();
+      saveState();
+      render();
+    });
+
+    document.getElementById("unlockProBtn").addEventListener("click", () => {
+      const code = document.getElementById("proCodeInput").value.trim().toUpperCase();
+      const msg = document.getElementById("proMsg");
+      if (code === PRO_CODE) {
+        state.isPro = true;
+        saveState();
+        render();
+      } else {
+        msg.style.color = "#fca5a5";
+        msg.textContent = "Invalid unlock code. Please check your purchase confirmation email.";
+      }
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "safe-to-spend-backup.json";
+      a.click();
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state = { ...structuredClone(defaultState), ...parsed };
+          syncInputsFromState();
+          saveState();
+          render();
+        } catch {
+          alert("Could not read JSON backup file.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const m = computeMetrics();
+      const rows = [
+        ["Metric", "Value", "Currency"],
+        ["Safe-to-Spend per Day", m.dailySafe.toFixed(2), state.currency],
+        ["Net Liquid Available", m.netLiquid.toFixed(2), state.currency],
+        ["Remaining Variable Budget", m.hasVarCap ? m.variableRemaining.toFixed(2) : "No cap", state.currency],
+        ["Cycle Surplus", m.surplus.toFixed(2), state.currency],
+        ["Recommended to Invest", m.recommendedInvest.toFixed(2), state.currency],
+        ["Days Remaining", m.days, "days"],
+        ["Active What-If Delta", m.delta.toFixed(2), state.currency]
+      ];
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "safe-to-spend-summary.csv";
+      a.click();
+    });
+
+    document.getElementById("csvInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || "");
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) {
+          document.getElementById("csvResult").textContent = "CSV appears empty.";
+          return;
+        }
+        const headers = lines[0].split(/[,;]/).map(h => h.trim().toLowerCase());
+        const netIdx = headers.findIndex(h => h.includes("net_amount") || h === "net" || h === "amount");
+        const debitIdx = headers.findIndex(h => h.includes("debit"));
+        const creditIdx = headers.findIndex(h => h.includes("credit"));
+
+        let totalIn = 0;
+        let totalOut = 0;
+        let parsedRows = 0;
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(/[,;]/);
+          let val = 0;
+          if (netIdx >= 0 && cols[netIdx] !== undefined) {
+            val = parseFloat(cols[netIdx].replace(/[^0-9.\-]/g, "")) || 0;
+          } else {
+            const deb = debitIdx >= 0 ? Math.abs(parseFloat((cols[debitIdx] || "").replace(/[^0-9.\-]/g, "")) || 0) : 0;
+            const cre = creditIdx >= 0 ? Math.abs(parseFloat((cols[creditIdx] || "").replace(/[^0-9.\-]/g, "")) || 0) : 0;
+            val = cre - deb;
+          }
+          if (val > 0) totalIn += val;
+          if (val < 0) totalOut += Math.abs(val);
+          parsedRows++;
+        }
+
+        const box = document.getElementById("csvResult");
+        box.innerHTML = `
+          <div>Parsed <strong>${parsedRows}</strong> rows: <span class="amount-pos">+${fmt(totalIn)}</span> in, <span class="amount-neg">-${fmt(totalOut)}</span> out.</div>
+          <button class="btn btn-sm" style="margin-top:8px;" type="button" id="applyCsvSpentBtn">Apply ${fmt(totalOut)} to "Variable spent so far"</button>
+        `;
+        document.getElementById("applyCsvSpentBtn").addEventListener("click", () => {
+          state.variableSpent = Number(totalOut.toFixed(2));
+          document.getElementById("variableSpent").value = state.variableSpent;
+          saveState();
+          render();
+        });
+      };
+      reader.readAsText(file);
+    });
+
+    syncInputsFromState();
+    render();
+  </script>
+</body>
+</html>
